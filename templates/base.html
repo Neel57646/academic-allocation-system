@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Tutor Allocation{% endblock %} · Northstar</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="{{ url_for('dashboard') if g.user else url_for('login') }}">
+      <span class="brand-mark" aria-hidden="true">N</span>
+      Northstar <span class="brand-sub">ACADEMIC SERVICES</span>
+    </a>
+    {% if g.user %}
+    <div class="profile">
+      <span class="avatar" aria-hidden="true">{{ g.user.full_name[0] }}</span>
+      <span>{{ g.user.full_name }}<small>{{ g.user.role|title }}</small></span>
+      <form action="{{ url_for('logout') }}" method="post">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button class="link-button" type="submit">Sign out</button>
+      </form>
+    </div>
+    {% endif %}
+  </header>
+  <main class="page-shell">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+      <div class="notices" role="status">
+        {% for category, message in messages %}
+        <div class="notice {{ category }}">{{ message }}</div>
+        {% endfor %}
+      </div>
+      {% endif %}
+    {% endwith %}
+    {% block content %}{% endblock %}
+  </main>
+  <footer>Northstar Academic Services <span>·</span> Tutor allocation prototype</footer>
+</body>
+</html>

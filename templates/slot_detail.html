@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block title %}Tutorial details{% endblock %}
+{% block content %}
+<a class="back-link" href="{{ url_for('dashboard') }}">← Back to {{ 'dashboard' if g.user.role == 'admin' else 'my allocations' }}</a>
+<section class="detail-heading">
+  <div class="unit-chip">{{ slot.unit_code }}</div>
+  <h1>{{ slot.unit_name }}</h1>
+</section>
+<div class="detail-grid">
+  <section class="detail-card" aria-label="Session information">
+    <div class="eyebrow">SESSION INFORMATION</div>
+    <dl class="info-grid">
+      <div><dt>DAY</dt><dd>{{ slot.day }}</dd></div>
+      <div><dt>TIME</dt><dd>{{ slot.start_time }}–{{ slot.end_time }}</dd></div>
+      <div><dt>ROOM</dt><dd>{{ slot.room }}</dd></div>
+      {% if g.user.role == 'admin' %}
+      <div><dt>TUTOR PLACES</dt><dd>{{ slot.max_tutors }}</dd></div>
+      {% endif %}
+    </dl>
+  </section>
+  {% if g.user.role == 'admin' %}
+  <section class="detail-card" aria-label="Assigned tutors">
+    <div class="eyebrow">ASSIGNED TUTORS · {{ assigned|length }}/{{ slot.max_tutors }}</div>
+    {% if assigned %}
+    <ul class="tutor-list">
+      {% for tutor in assigned %}
+      <li>
+        <span class="avatar" aria-hidden="true">{{ tutor.full_name[0] }}</span>
+        <span><strong>{{ tutor.full_name }}</strong></span>
+        <form method="post" action="{{ url_for('remove_tutor', slot_id=slot.id, tutor_id=tutor.id) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button class="remove-button" type="submit" aria-label="Remove {{ tutor.full_name }}">Remove</button>
+        </form>
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <div class="empty-state compact">No tutor assigned yet.</div>
+    {% endif %}
+    {% if assigned|length < slot.max_tutors %}
+      {% if tutors %}
+      <form method="post" action="{{ url_for('assign_tutor', slot_id=slot.id) }}" class="assign-form">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <label for="tutor_id">Assign a tutor</label>
+        <div class="assign-row">
+          <select id="tutor_id" name="tutor_id" required>
+            <option value="">Choose a tutor</option>
+            {% for tutor in tutors %}
+            <option value="{{ tutor.id }}">{{ tutor.full_name }}</option>
+            {% endfor %}
+          </select>
+          <button class="primary-button" type="submit">Assign tutor</button>
+        </div>
+      </form>
+      {% else %}
+      <p class="muted">No other tutors are available to select.</p>
+      {% endif %}
+    {% endif %}
+  </section>
+  {% endif %}
+</div>
+{% endblock %}

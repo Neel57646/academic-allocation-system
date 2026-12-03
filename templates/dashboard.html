@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% block title %}Teaching allocation{% endblock %}
+{% block content %}
+{% if g.user.role == 'admin' %}
+<section class="page-heading">
+  <div>
+    <div class="eyebrow">DEPARTMENT SCHEDULE</div>
+    <h1>Teaching allocation</h1>
+    <p class="muted">Review coverage and assign tutors to weekly sessions.</p>
+  </div>
+</section>
+<div class="stats-grid">
+  <div class="stat-card"><span class="stat-label">TUTORIAL SESSIONS</span><strong>{{ slots|length }}</strong></div>
+  <div class="stat-card"><span class="stat-label">FULLY STAFFED</span><strong>{{ staffed }}</strong></div>
+  <div class="stat-card"><span class="stat-label">NEEDS COVERAGE</span><strong>{{ slots|length - staffed }}</strong></div>
+</div>
+<section class="section-block" aria-labelledby="coverage-heading">
+  <div class="section-title"><h2 id="coverage-heading">Coverage overview</h2></div>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th scope="col">UNIT</th><th scope="col">DAY &amp; TIME</th><th scope="col">ROOM</th><th scope="col">COVERAGE</th><th scope="col">ACTION</th></tr></thead>
+      <tbody>
+        {% for slot in slots %}
+        <tr>
+          <td><strong>{{ slot.unit_code }}</strong><small class="cell-sub">{{ slot.unit_name }}</small></td>
+          <td>{{ slot.day }}<small class="cell-sub">{{ slot.start_time }}–{{ slot.end_time }}</small></td>
+          <td>{{ slot.room }}</td>
+          <td>{% if slot.assigned_count >= slot.max_tutors %}
+            <span class="pill covered">{{ slot.assigned_count }} / {{ slot.max_tutors }} staffed</span>
+          {% else %}
+            <span class="pill open">{{ slot.assigned_count }} / {{ slot.max_tutors }} · Needs tutor</span>
+          {% endif %}</td>
+          <td><a class="table-link" href="{{ url_for('slot_detail', slot_id=slot.id) }}" aria-label="Manage {{ slot.unit_code }}, {{ slot.day }}, {{ slot.start_time }}">Manage <span aria-hidden="true">→</span></a></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% else %}
+<section class="page-heading">
+  <div>
+    <div class="eyebrow">YOUR WEEKLY SCHEDULE</div>
+    <h1>My allocations</h1>
+  </div>
+</section>
+<section class="section-block" aria-label="Assigned tutorial sessions">
+  {% if my_allocations %}
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th scope="col">UNIT</th><th scope="col">DAY &amp; TIME</th><th scope="col">ROOM</th><th scope="col">ACTION</th></tr></thead>
+      <tbody>
+        {% for item in my_allocations %}
+        <tr>
+          <td><strong>{{ item.unit_code }}</strong><small class="cell-sub">{{ item.unit_name }}</small></td>
+          <td>{{ item.day }}<small class="cell-sub">{{ item.start_time }}–{{ item.end_time }}</small></td>
+          <td>{{ item.room }}</td>
+          <td><a class="table-link" href="{{ url_for('slot_detail', slot_id=item.id) }}" aria-label="View {{ item.unit_code }}, {{ item.day }}, {{ item.start_time }}">View details <span aria-hidden="true">→</span></a></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty-state">No tutorial sessions have been assigned to you yet.</div>
+  {% endif %}
+</section>
+{% endif %}
+{% endblock %}
