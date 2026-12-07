@@ -1,5 +1,6 @@
 import hmac
 import os
+import re
 import secrets
 import sqlite3
 from datetime import datetime, timezone
@@ -217,6 +218,55 @@ def dashboard():
         (g.user["id"],),
     ).fetchall()
     return render_template("dashboard.html", my_allocations=my_allocations)
+
+
+@app.post("/trainers")
+@admin_required
+def create_trainer():
+    name = request.form.get("full_name", "").strip()
+    email = request.form.get("email", "").strip().lower()
+    password = request.form.get("password", "")
+    if not (1 <= len(name) <= 100 and len(email) <= 254
+            and re.fullmatch(r"[^\s@]+@[^\s@]+\.[^\s@]+", email)
+            and 8 <= len(password) <= 128):
+        flash("Enter a name, valid email and password of at least 8 characters.", "error")
+        return redirect(url_for("dashboard"))
+    db = get_db()
+    try:
+        with db:
+            db.execute("INSERT INTO users (full_name, email, password_hash, role) VALUES (?, ?, ?, ?)",
+                       (name, email, generate_password_hash(password), "tutor"))
+    except sqlite3.IntegrityError:
+        flash("An account with that email already exists.", "error")
+        return redirect(url_for("dashboard"))
+    flash("Trainer account created. An administrator can now assign them to a session.", "success")
+    return redirect(url_for("dashboard"))
+
+
+@app.post("/units")
+@login_required
+def create_unit():
+    code = request.form.get("unit_code", "").strip().upper()
+    name = request.form.get("unit_name", "").strip()
+    day = request.form.get("day", "")
+    start = request.form.get("start_time", "")
+    end = request.form.get("end_time", "")
+    room = request.form.get("room", "").strip()
+    maximum = request.form.get("max_tutors", type=int)
+    valid_time = lambda value: re.fullmatch(r"(?:[01][0-9]|2[0-3]):[0-5][0-9]", value)
+    if not (1 <= len(code) <= 30 and 1 <= len(name) <= 100 and 1 <= len(room) <= 100
+            and day in ("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday")
+            and valid_time(start) and valid_time(end) and start < end
+            and maximum is not None and 1 <= maximum <= 5):
+        flash("Enter valid unit and session details. The end time must be after the start time.", "error")
+        return redirect(url_for("dashboard"))
+    db = get_db()
+    with db:
+        db.execute("""INSERT INTO tutorial_slots
+                      (unit_code, unit_name, day, start_time, end_time, room, max_tutors)
+                      VALUES (?, ?, ?, ?, ?, ?, ?)""", (code, name, day, start, end, room, maximum))
+    flash("Unit session added. An administrator can assign a trainer.", "success")
+    return redirect(url_for("dashboard"))
 
 
 def valid_id(value):
