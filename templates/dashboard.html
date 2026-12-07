@@ -66,4 +66,35 @@
   {% endif %}
 </section>
 {% endif %}
+{% if g.user.role == 'admin' %}
+<section class="section-block">
+  <h2>Add a trainer</h2>
+  <form action="{{ url_for('create_trainer') }}" method="post">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label>Full name <input name="full_name" maxlength="100" required></label>
+    <label>Email <input type="email" name="email" maxlength="254" required></label>
+    <label>Initial password <input type="password" name="password" minlength="8" maxlength="128" required></label>
+    <button type="submit">Create trainer</button>
+  </form>
+</section>
+{% endif %}
+<section class="section-block">
+  <h2>Add a unit session</h2>
+  <p class="muted">Add a unit and its weekly session. An administrator assigns trainers separately.</p>
+  <form action="{{ url_for('create_unit') }}" method="post">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label>Unit code <input name="unit_code" maxlength="30" required></label>
+    <label>Unit name <input name="unit_name" maxlength="100" required></label>
+    <label>Day <select name="day" required>
+      {% for day in ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'] %}
+      <option value="{{ day }}">{{ day }}</option>
+      {% endfor %}
+    </select></label>
+    <label>Start time <input type="time" name="start_time" required></label>
+    <label>End time <input type="time" name="end_time" required></label>
+    <label>Room <input name="room" maxlength="100" required></label>
+    <label>Number of trainers <input type="number" name="max_tutors" min="1" max="5" value="1" required></label>
+    <button type="submit">Add unit session</button>
+  </form>
+</section>
 {% endblock %}
