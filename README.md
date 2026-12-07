@@ -21,7 +21,9 @@ Open [the local portal](http://127.0.0.1:5000). On the first run, the app create
 | Department administrator | `admin@example.edu` | `AdminDemo!234` |
 | Tutor | `alex@example.edu` | `TutorDemo!234` |
 
-Keep the demo on localhost. Shared hosting would require replacing the demo accounts and adding account management, HTTPS and login rate limiting.
+On the dashboard, administrators can create trainer accounts with a name, email and initial password. Administrators and trainers can add a unit with its weekly session details; an administrator then assigns a trainer to that session. Only administrators can create trainer accounts or make allocations.
+
+Keep the demo on localhost using fictional data. Shared hosting would require replacing the demo accounts and adding secure password delivery and reset, HTTPS and login rate limiting.
 
 ## System architecture
 
@@ -30,7 +32,7 @@ Flask renders HTML on the server and applies access rules before reading or writ
 | Core screen | What the user can do |
 |---|---|
 | Sign in | Enter a demo account and sign in to the portal |
-| Allocation dashboard | Administrators review coverage. Tutors see their own schedule |
+| Allocation dashboard | Administrators review coverage and create trainers. Tutors see their own schedule. Both roles can add unit sessions |
 | Tutorial details | Administrators assign or remove a tutor. An assigned tutor can see the time and room for that slot |
 
 ### UML class diagram
