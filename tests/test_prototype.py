@@ -143,3 +143,33 @@ class PrototypeTests(unittest.TestCase):
         token = self.csrf(self.client, "/dashboard")
         self.assertEqual(self.client.post("/logout", data={"csrf_token": token}).location, "/")
         self.assertEqual(self.client.get("/dashboard").location, "/")
+
+    def test_admin_creates_trainer_who_can_sign_in_and_tutor_cannot_create_one(self):
+        self.login(self.client)
+        token = self.csrf(self.client, "/dashboard")
+        data = {"csrf_token": token, "full_name": "New Trainer", "email": "new@example.edu",
+                "password": "password123"}
+        response = self.client.post("/trainers", data=data, follow_redirects=True)
+        self.assertIn("Trainer account created", response.text)
+        self.assertIn("already exists", self.client.post("/trainers", data=data, follow_redirects=True).text)
+        trainer = prototype.app.test_client()
+        self.assertIn("My allocations", self.login(trainer, "new@example.edu", "password123").text)
+        self.assertNotIn("Add a trainer", trainer.get("/dashboard").text)
+        data.update(csrf_token=self.csrf(trainer, "/dashboard"), email="other@example.edu")
+        self.assertEqual(trainer.post("/trainers", data=data).status_code, 403)
+        self.assertEqual(len(self.rows("SELECT id FROM users WHERE email = ?", ("other@example.edu",))), 0)
+
+    def test_both_roles_add_unit_session_but_invalid_data_is_rejected(self):
+        trainer = prototype.app.test_client()
+        self.login(trainer, "alex@example.edu", "TutorDemo!234")
+        data = {"csrf_token": self.csrf(trainer, "/dashboard"), "unit_code": "NEW101",
+                "unit_name": "New unit", "day": "Friday", "start_time": "10:00",
+                "end_time": "11:00", "room": "B101", "max_tutors": "1"}
+        self.assertIn("Unit session added", trainer.post("/units", data=data, follow_redirects=True).text)
+        self.login(self.client)
+        self.assertIn("NEW101", self.client.get("/dashboard").text)
+        data.update(csrf_token=self.csrf(self.client, "/dashboard"), unit_code="NEW102")
+        self.assertIn("Unit session added", self.client.post("/units", data=data, follow_redirects=True).text)
+        data.update(unit_code="BAD", end_time="09:00")
+        self.assertIn("Enter valid", self.client.post("/units", data=data, follow_redirects=True).text)
+        self.assertEqual(len(self.rows("SELECT id FROM tutorial_slots WHERE unit_code = ?", ("BAD",))), 0)
